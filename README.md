@@ -1,6 +1,6 @@
 # Cadaver
 
-**Formally-inspired static malware analysis engine for Windows PE executables — in pure Rust.**
+**Formally-inspired static malware analysis engine for Windows PE executables in pure Rust.**
 
 Cadaver inspects and analyzes Windows PE32/PE32+ files **without executing them**.
 Input files are treated as untrusted data at every stage: the parser is built around a
@@ -23,7 +23,7 @@ fuzzer.
 
 ### Display modes (analysis trace)
 
-The same 8-stage pipeline runs in every mode — only the presentation
+The same 8-stage pipeline runs in every mode only the presentation
 differs (see [docs/architecture.md](docs/architecture.md#analysis-trace)):
 
 | Mode | Flags | Shows |
