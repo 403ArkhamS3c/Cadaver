@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMouseParallax } from "../hooks/useMouseParallax";
 import type { ParallaxState } from "../hooks/useMouseParallax";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 import type { SpecimenHandle } from "../three/specimen";
 
-const PARTICLE_COUNT = 18;
+const PARTICLE_COUNT = 26;
 
 interface Particle {
   left: string;
@@ -33,38 +32,46 @@ function mulberry32(seed: number): () => number {
 function buildParticles(): Particle[] {
   const rand = mulberry32(0x5a4d); // MZ magic — the specimen's own seed
   return Array.from({ length: PARTICLE_COUNT }, () => ({
-    left: `${(rand() * 96).toFixed(1)}%`,
+    left: `${(rand() * 97).toFixed(1)}%`,
     top: `${(rand() * 96).toFixed(1)}%`,
-    dx: `${((rand() - 0.5) * 28).toFixed(1)}px`,
-    dy: `${((rand() - 0.5) * 32).toFixed(1)}px`,
+    dx: `${((rand() - 0.5) * 30).toFixed(1)}px`,
+    dy: `${((rand() - 0.5) * 34).toFixed(1)}px`,
     dur: `${(6 + rand() * 7).toFixed(1)}s`,
     delay: `${(rand() * -10).toFixed(1)}s`,
     size: rand() > 0.6 ? 9 : 7,
   }));
 }
 
+interface BinarySpecimenProps {
+  /** 0..1 hero scroll progress — drives the cinematic exit. */
+  progress: number;
+  /** Shared parallax output: this component feeds it to the 3D camera. */
+  parallaxState: React.RefObject<ParallaxState>;
+}
+
 /**
- * The hero's Binary Specimen, layered as:
- *   L2 ambient  — floating hexadecimal particles (CSS-only, 18 nodes)
- *   L3 main     — the WebGL wireframe sphere (dynamic-imported three.js),
- *                 with a static PNG fallback when WebGL is unavailable
- *   L4 overlay  — scan beam + forensic telemetry labels
- * Mouse parallax feeds both the CSS vars (overlay depth) and the 3D camera.
+ * Full-bleed Binary Specimen layer for the hero section. Renders behind the
+ * hero text (the host section positions it absolute inset-0) with no box or
+ * border — the sphere floats directly on the page background.
+ *
+ * Layers:
+ *   - WebGL wireframe sphere (dynamic-imported three.js) or static PNG
+ *     fallback with a radial mask so its edges dissolve into the background
+ *   - ambient hexadecimal particles across the whole section (CSS)
+ *   - scanning beam (CSS)
+ *   - forensic HUD telemetry labels, corner-anchored, parallax-depth
  */
-export function BinarySpecimen({ progress }: { progress: number }) {
+export function BinarySpecimen({ progress, parallaxState }: BinarySpecimenProps) {
   const reduced = useReducedMotion();
-  const containerRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const parallaxState = useRef<ParallaxState>({ x: 0, y: 0 });
   const sceneHandle = useRef<SpecimenHandle | null>(null);
   const [webglReady, setWebglReady] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
   const particles = useMemo(buildParticles, []);
 
-  useMouseParallax(containerRef, {
-    enabled: !reduced,
-    stateRef: parallaxState,
-  });
+  // Parallax is owned by the host Hero (CSS vars + camera ref both originate
+  // there); this layer only consumes the vars via inherited custom properties.
 
   // Load three.js only when the hero is on screen; fall back to the static
   // specimen image if WebGL is unavailable or the module fails to load.
@@ -110,8 +117,8 @@ export function BinarySpecimen({ progress }: { progress: number }) {
     };
   }, [webglFailed, reduced]);
 
-  // Feed parallax state into the scene's camera each frame-ish (cheap write,
-  // the scene interpolates internally).
+  // Feed parallax state into the scene's camera (the scene interpolates
+  // internally, so a plain per-frame write is enough).
   useEffect(() => {
     if (!webglReady) return;
     let raf = 0;
@@ -121,17 +128,21 @@ export function BinarySpecimen({ progress }: { progress: number }) {
     };
     raf = requestAnimationFrame(push);
     return () => cancelAnimationFrame(raf);
-  }, [webglReady]);
+  }, [webglReady, parallaxState]);
 
-  // Scroll exit: specimen scales down and lifts as the next section arrives.
-  const scale = 1 - progress * 0.12;
-  const lift = progress * -40;
-  const fade = 1 - progress * 0.85;
+  // Scroll exit: the whole specimen layer scales down, lifts and fades.
+  const scale = 1 - progress * 0.1;
+  const lift = progress * -36;
+  const fade = 1 - progress * 0.9;
+
+  const webglActive = webglReady && !reduced;
 
   return (
     <div
-      ref={containerRef}
-      className="relative w-full max-w-[540px] aspect-square rounded-md border border-cinema-border bg-cinema-bg overflow-hidden"
+      ref={layerRef}
+      aria-hidden="true"
+      className="absolute inset-0 z-0 pointer-events-none overflow-hidden"
+      data-webgl-state={webglActive ? "ready" : "pending"}
       style={
         reduced
           ? undefined
@@ -141,9 +152,9 @@ export function BinarySpecimen({ progress }: { progress: number }) {
             }
       }
     >
-      {/* L2 — ambient hexadecimal fragments */}
+      {/* Ambient hex fragments across the entire section */}
       {!reduced && (
-        <div className="absolute inset-0 z-10 pointer-events-none" aria-hidden="true">
+        <div className="absolute inset-0 z-10">
           {particles.map((p, i) => (
             <span
               key={i}
@@ -167,59 +178,55 @@ export function BinarySpecimen({ progress }: { progress: number }) {
         </div>
       )}
 
-      {/* L3 — main specimen: WebGL canvas, static PNG fallback beneath it */}
-      <div className="absolute inset-0" data-webgl-state={webglReady ? "ready" : "pending"}>
-        {/* Soft emerald bloom behind the specimen — cheap CSS, no post-processing. */}
-        <div
-          className="absolute inset-0"
-          aria-hidden="true"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 46%, rgba(54,201,143,0.16) 0%, rgba(54,201,143,0.06) 34%, transparent 62%)",
-          }}
-        />
+      {/* Main specimen: WebGL canvas over a radially-masked PNG fallback */}
+      <div className="absolute inset-0 z-0">
         <img
           src="/specimen.webp"
-          alt="Abstract emerald wireframe sphere representing a Windows binary under static forensic inspection"
+          alt=""
           width={1080}
           height={1080}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
-            webglReady && !reduced ? "opacity-0" : "opacity-100"
+          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500 lg:translate-x-[15%] lg:scale-[1.12] ${
+            webglActive ? "opacity-0" : "opacity-100"
           }`}
+          style={{
+            // Dissolve the image edges into the page background — no box.
+            maskImage: "radial-gradient(ellipse 58% 62% at 50% 50%, black 40%, transparent 76%)",
+            WebkitMaskImage: "radial-gradient(ellipse 58% 62% at 50% 50%, black 40%, transparent 76%)",
+          }}
           loading="eager"
           decoding="async"
         />
         <canvas
           ref={canvasRef}
-          aria-hidden="true"
           className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${
-            webglReady && !reduced ? "opacity-100" : "opacity-0"
+            webglActive ? "opacity-100" : "opacity-0"
           }`}
         />
       </div>
 
-      {/* L4 — scanning beam (CSS, works over both canvas and fallback) */}
+      {/* Scanning beam — starts mid-section on desktop so it never sweeps
+          across the headline; full width on mobile where text sits on top. */}
       {!reduced && (
-        <div className="absolute inset-0 z-20 pointer-events-none overflow-hidden" aria-hidden="true">
+        <div className="absolute inset-0 z-20 overflow-hidden">
           <div
-            className="scan-beam absolute left-0 w-full h-[28%]"
+            className="scan-beam absolute left-0 lg:left-1/2 w-full lg:w-1/2 h-[34%] opacity-70"
             style={{
               background:
-                "linear-gradient(to bottom, transparent, rgba(54,201,143,0.16) 45%, rgba(101,184,197,0.22) 50%, rgba(54,201,143,0.16) 55%, transparent)",
+                "linear-gradient(to bottom, transparent, rgba(54,201,143,0.14) 45%, rgba(101,184,197,0.2) 50%, rgba(54,201,143,0.14) 55%, transparent)",
             }}
           />
         </div>
       )}
 
-      {/* Telemetry labels — foreground layer, own parallax depth */}
+      {/* Forensic HUD telemetry — corner-anchored, own parallax depth */}
       <div
-        className="absolute top-md left-md px-sm py-xs rounded-xs bg-cinema-bg/85 border border-cinema-border font-mono text-mono-xs text-primary z-30"
+        className="absolute top-md right-xl lg:top-xl z-30 px-sm py-xs rounded-xs bg-cinema-bg/85 border border-cinema-border font-mono text-mono-xs text-primary"
         style={reduced ? undefined : { transform: "translate3d(var(--par-x, 0px), var(--par-y, 0px), 0)" }}
       >
         SPECIMEN: PE32+ // 0x5A4D
       </div>
       <div
-        className="absolute bottom-md right-md px-sm py-xs rounded-xs bg-cinema-bg/85 border border-cinema-border font-mono text-mono-xs text-cinema-cyan z-30"
+        className="absolute bottom-md right-xl lg:bottom-xl z-30 px-sm py-xs rounded-xs bg-cinema-bg/85 border border-cinema-border font-mono text-mono-xs text-cinema-cyan"
         style={
           reduced
             ? undefined

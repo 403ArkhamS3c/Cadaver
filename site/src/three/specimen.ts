@@ -140,6 +140,11 @@ export function createSpecimenScene(canvas: HTMLCanvasElement): SpecimenHandle {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    // Full-bleed layout: on wide viewports sit the specimen in the right half
+    // (text owns the left), on narrow ones center it and shrink slightly.
+    const wide = width >= 1024;
+    specimen.position.x = wide ? 1.15 : 0;
+    specimen.scale.setScalar(wide ? 1.18 : 0.92);
   };
   setSize();
 

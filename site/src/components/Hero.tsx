@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { BinarySpecimen } from "./BinarySpecimen";
 import { Icon } from "./Icon";
 import { useScrollProgress } from "../hooks/useScrollProgress";
+import { useMouseParallax } from "../hooks/useMouseParallax";
+import type { ParallaxState } from "../hooks/useMouseParallax";
 import { useReducedMotion } from "../hooks/useReducedMotion";
 
 const BADGES = [
@@ -12,8 +14,16 @@ const BADGES = [
 
 export function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
+  const parallaxState = useRef<ParallaxState>({ x: 0, y: 0 });
   const reduced = useReducedMotion();
   const progress = useScrollProgress(sectionRef, !reduced);
+
+  // Parallax lives on the section itself: the specimen layer reads the CSS
+  // vars, and the ref feeds the WebGL camera.
+  useMouseParallax(sectionRef, {
+    enabled: !reduced,
+    stateRef: parallaxState,
+  });
 
   // Hero text fades and slides up as the specimen scales away.
   const textOpacity = 1 - progress * 1.1;
@@ -24,10 +34,24 @@ export function Hero() {
       ref={sectionRef}
       className="relative overflow-hidden border-b border-cinema-border bg-cinema-bg"
     >
-      <div className="max-w-[1280px] mx-auto px-xl py-2xl lg:py-2xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-center min-h-[680px]">
+      {/* Full-bleed specimen layer — behind the text, no box or border */}
+      <BinarySpecimen progress={reduced ? 0 : progress} parallaxState={parallaxState} />
+
+      {/* Readability scrim: fades the left side of the specimen layer so the
+          headline always sits on a quiet background. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-full lg:w-[62%] z-[5] pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(to right, rgba(8,13,11,0.94) 0%, rgba(8,13,11,0.82) 45%, rgba(8,13,11,0) 100%)",
+        }}
+      />
+
+      <div className="relative z-10 max-w-[1280px] mx-auto px-xl py-2xl lg:py-2xl grid grid-cols-1 lg:grid-cols-12 gap-xl items-center min-h-[680px]">
         {/* Left Column: Typography & CTAs */}
         <div
-          className="lg:col-span-6 flex flex-col gap-lg z-10"
+          className="lg:col-span-6 flex flex-col gap-lg"
           style={
             reduced
               ? undefined
@@ -75,10 +99,8 @@ export function Hero() {
           </div>
         </div>
 
-        {/* Right Column: Digital Binary Specimen */}
-        <div className="lg:col-span-6 relative flex items-center justify-center">
-          <BinarySpecimen progress={reduced ? 0 : progress} />
-        </div>
+        {/* Right column intentionally empty — the specimen owns this space. */}
+        <div className="lg:col-span-6" aria-hidden="true" />
       </div>
     </section>
   );
