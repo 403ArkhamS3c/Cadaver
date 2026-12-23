@@ -88,6 +88,22 @@ Fuzzing is deterministic and built in (no nightly toolchain required):
 FUZZ_ITERS=300000 cargo test --release --test fuzz_parser
 ```
 
+## Website
+
+The marketing/landing page lives in [`site/`](site/) — Vite + React + TypeScript +
+Tailwind v4, fully self-contained (bundled fonts, no CDN, works offline):
+
+```bash
+cd site
+npm install
+npm run dev       # local dev server
+npm run build     # production build → site/dist/
+npm run preview   # serve the production build
+```
+
+The visual dashboard referenced by the landing page is not built yet; its cards
+are marked "Coming Soon" and no analysis is simulated in the browser.
+
 ## Safety & correctness approach
 
 This project replaced the original Rattle/AnTT formal-verification plan with a
