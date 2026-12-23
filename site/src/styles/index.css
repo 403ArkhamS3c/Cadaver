@@ -154,26 +154,6 @@
    All transform+opacity only. Disabled wholesale under prefers-reduced-motion.
    --------------------------------------------------------------------------- */
 
-@keyframes specimen-float {
-  0%,
-  100% {
-    transform: translate3d(0, -6px, 0);
-  }
-  50% {
-    transform: translate3d(0, 6px, 0);
-  }
-}
-
-@keyframes specimen-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) rotate(-1.4deg) scale(1.02);
-  }
-  50% {
-    transform: translate3d(0, 0, 0) rotate(1.4deg) scale(1.05);
-  }
-}
-
 @keyframes scan-sweep {
   0% {
     transform: translate3d(0, -110%, 0);
@@ -203,14 +183,8 @@
   }
 }
 
-.specimen-float {
-  animation: specimen-float 7s ease-in-out infinite;
-}
-/* Subtle multi-axis drift — an oscillating tilt rather than a full spin, so
-   the composition never reads as a mechanically rotating picture. */
-.specimen-spin-slow {
-  animation: specimen-drift 14s ease-in-out infinite;
-}
+/* Subtle layer motion: scan beam + hex fragments only — the specimen itself
+   is animated by the WebGL scene (three/specimen.ts), not by CSS. */
 .scan-beam {
   animation: scan-sweep 5.5s ease-in-out infinite;
 }
