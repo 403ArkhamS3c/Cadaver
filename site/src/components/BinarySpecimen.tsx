@@ -204,15 +204,17 @@ export function BinarySpecimen({ progress, parallaxState }: BinarySpecimenProps)
         />
       </div>
 
-      {/* Scanning beam — starts mid-section on desktop so it never sweeps
-          across the headline; full width on mobile where text sits on top. */}
+      {/* Scanning beam — a full-height sweep with a crisp bright core, masked
+          horizontally (see .scan-beam) so it concentrates over the specimen
+          and dissolves at the section edges instead of showing a hard
+          vertical cut. On mobile the mask re-centers behind the sphere. */}
       {!reduced && (
         <div className="absolute inset-0 z-20 overflow-hidden">
           <div
-            className="scan-beam absolute left-0 lg:left-1/2 w-full lg:w-1/2 h-[34%] opacity-70"
+            className="scan-beam absolute inset-0"
             style={{
               background:
-                "linear-gradient(to bottom, transparent, rgba(54,201,143,0.14) 45%, rgba(101,184,197,0.2) 50%, rgba(54,201,143,0.14) 55%, transparent)",
+                "linear-gradient(to bottom, transparent 0%, rgba(54,201,143,0.06) 34%, rgba(54,201,143,0.16) 45%, rgba(101,184,197,0.42) 49%, rgba(207,255,240,0.85) 50%, rgba(101,184,197,0.42) 51%, rgba(54,201,143,0.16) 55%, rgba(54,201,143,0.06) 66%, transparent 100%)",
             }}
           />
         </div>

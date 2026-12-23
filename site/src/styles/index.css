@@ -154,19 +154,23 @@
    All transform+opacity only. Disabled wholesale under prefers-reduced-motion.
    --------------------------------------------------------------------------- */
 
+/* The beam element fills the whole hero (inset-0) and its bright core sits at
+   50% of its own height, so translating it ±65% sweeps the core from just
+   above the section to just below it — viewport-independent (an h-[34%] band
+   translating ±110% of itself only ever covered the top ~60% of the hero). */
 @keyframes scan-sweep {
   0% {
-    transform: translate3d(0, -110%, 0);
+    transform: translate3d(0, -65%, 0);
     opacity: 0;
   }
-  8% {
+  10% {
     opacity: 1;
   }
-  92% {
+  90% {
     opacity: 1;
   }
   100% {
-    transform: translate3d(0, 110%, 0);
+    transform: translate3d(0, 65%, 0);
     opacity: 0;
   }
 }
@@ -186,7 +190,19 @@
 /* Subtle layer motion: scan beam + hex fragments only — the specimen itself
    is animated by the WebGL scene (three/specimen.ts), not by CSS. */
 .scan-beam {
-  animation: scan-sweep 5.5s ease-in-out infinite;
+  animation: scan-sweep 6s linear infinite;
+  /* Horizontal falloff so the sweep dissolves before the section edges —
+     without this the beam's vertical edge reads as a sliding rectangle.
+     Desktop concentrates it over the specimen (right side); mobile centers
+     it behind the sphere. */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 46%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 46%, #000 84%, transparent 100%);
+}
+@media (max-width: 1023px) {
+  .scan-beam {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  }
 }
 .hex-particle {
   animation: hex-drift var(--dur, 9s) ease-in-out infinite;
