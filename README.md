@@ -1,3 +1,5 @@
+![cadaver — enter the binary](cadaver_logo_nama.png)
+
 # Cadaver
 
 **Formally-inspired static malware analysis engine for Windows PE executables in pure Rust.**
