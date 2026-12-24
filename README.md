@@ -102,19 +102,49 @@ npm run build     # production build → site/dist/
 npm run preview   # serve the production build
 ```
 
-The visual dashboard referenced by the landing page is not built yet; its cards
-are marked "Coming Soon" and no analysis is simulated in the browser.
+The landing page (`site/dist/index.html`) and the dashboard
+(`site/dist/dashboard.html`) share one build — see the dashboard section
+below for how to run them.
 
 ## Web dashboard (`cadaver serve`)
 
 A local web UI for the same engine — no analysis runs in the browser; the
-server executes the normal pipeline and the page only renders its events:
+server executes the normal pipeline and the page only renders its events.
+
+### Quick start
 
 ```bash
-cd site && npm run build && cd ..   # one-time: build the web assets
-cargo run -- serve                 # or: ./target/release/cadaver serve
-# → http://127.0.0.1:7331/dashboard.html
+cd site && npm install && npm run build && cd ..   # one-time: build the web assets
+cargo run -- serve                                 # or: ./target/release/cadaver serve
+# → cadaver serve → http://127.0.0.1:7331/dashboard.html
 ```
+
+Open **<http://127.0.0.1:7331/dashboard.html>** in a browser, or start from
+the landing page at `/` and click **Explore Dashboard** (it probes the
+server first and shows the `cadaver serve` command if it is not running).
+Stop the server with `Ctrl+C`.
+
+### Using the dashboard
+
+1. **Upload a sample** — drag a `.exe` / `.dll` / `.sys` onto the dropzone
+   or click *Choose file* (max 50 MB). The file is sent to the local
+   server, never executed.
+2. **Watch the pipeline** — the left panel streams the real 8-stage
+   analysis over SSE as it runs: file identification → PE structure →
+   imports → strings → entropy → anomalies → correlation → report, plus
+   engine notices (warnings appear in amber).
+3. **Read the results** — the right panel renders the finished report:
+   file facts (size, SHA-256, format, entry point), indicators sorted by
+   severity with evidence, section-entropy bars, imported DLLs, anomalies,
+   and extracted strings.
+4. **Download** — the **JSON** / **HTML** buttons on the report header
+   fetch the same documents `cadaver report --format json|html` produces.
+5. **Browse history** — every completed run is stored in SQLite below the
+   report; click any entry to reopen its report (uploads themselves are
+   deleted right after analysis — only the report is kept). *Analyze
+   another* resets the view for the next sample.
+
+### Options
 
 | Flag | Default | Description |
 |---|---|---|
@@ -122,19 +152,20 @@ cargo run -- serve                 # or: ./target/release/cadaver serve
 | `--db <path>` | `$XDG_DATA_HOME/cadaver/history.db` | SQLite history of completed analyses |
 | `--web-root <path>` | `site/dist` | Built web assets (landing + dashboard) |
 
-What it does:
+### How it works
 
-- **Upload** a `.exe`/`.dll`/`.sys` (≤ 50 MB) → the normal 8-stage pipeline
-  runs in a background thread; the page streams each real stage event over
-  SSE (`GET /api/analyses/{id}/events`).
-- **Report** panels (indicators, section entropy, imports, strings, anomalies)
-  are the same document `cadaver analyze --format json` produces — the API
-  returns `reporting::Report` verbatim.
-- **History** in SQLite: re-open any past run and download its JSON/HTML
-  report (`GET /api/history/{id}/report?format=json|html`).
+- **Upload** → `POST /api/analyses` (multipart) starts the normal 8-stage
+  pipeline in a background thread; the page consumes
+  `GET /api/analyses/{id}/events` (SSE) to render the live timeline.
+- **Report** panels are the same document `cadaver analyze --format json`
+  produces — the API returns `reporting::Report` verbatim.
+- **History**: `GET /api/history`, `GET /api/history/{id}`,
+  `GET /api/history/{id}/report?format=json|html`.
 - **Cleanup**: uploads are stored under a random name in a private temp dir
   and deleted right after analysis; responses only ever contain the original
   filename, never a server path. Samples are parsed, never executed.
+- **Dev mode**: run `cadaver serve` plus `cd site && npm run dev` — the Vite
+  dev server proxies `/api` to `127.0.0.1:7331`.
 
 The landing page's "Explore Dashboard" button probes
 `http://127.0.0.1:7331/api/health`; if the server is down it shows the
