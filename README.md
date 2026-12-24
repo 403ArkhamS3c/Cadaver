@@ -20,6 +20,7 @@ fuzzer.
 | `cadaver verify` | Self-check: parser vs known-good/known-bad fixtures |
 | `cadaver report <file>` | Generate a report (terminal/json/html) |
 | `cadaver benchmark <file>` | Measure parse + analysis throughput |
+| `cadaver serve` | Local web dashboard on `127.0.0.1:7331` (see below) |
 
 ### Display modes (analysis trace)
 
@@ -103,6 +104,41 @@ npm run preview   # serve the production build
 
 The visual dashboard referenced by the landing page is not built yet; its cards
 are marked "Coming Soon" and no analysis is simulated in the browser.
+
+## Web dashboard (`cadaver serve`)
+
+A local web UI for the same engine — no analysis runs in the browser; the
+server executes the normal pipeline and the page only renders its events:
+
+```bash
+cd site && npm run build && cd ..   # one-time: build the web assets
+cargo run -- serve                 # or: ./target/release/cadaver serve
+# → http://127.0.0.1:7331/dashboard.html
+```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--port <N>` | `7331` | Loopback port (binds `127.0.0.1` only — never exposed) |
+| `--db <path>` | `$XDG_DATA_HOME/cadaver/history.db` | SQLite history of completed analyses |
+| `--web-root <path>` | `site/dist` | Built web assets (landing + dashboard) |
+
+What it does:
+
+- **Upload** a `.exe`/`.dll`/`.sys` (≤ 50 MB) → the normal 8-stage pipeline
+  runs in a background thread; the page streams each real stage event over
+  SSE (`GET /api/analyses/{id}/events`).
+- **Report** panels (indicators, section entropy, imports, strings, anomalies)
+  are the same document `cadaver analyze --format json` produces — the API
+  returns `reporting::Report` verbatim.
+- **History** in SQLite: re-open any past run and download its JSON/HTML
+  report (`GET /api/history/{id}/report?format=json|html`).
+- **Cleanup**: uploads are stored under a random name in a private temp dir
+  and deleted right after analysis; responses only ever contain the original
+  filename, never a server path. Samples are parsed, never executed.
+
+The landing page's "Explore Dashboard" button probes
+`http://127.0.0.1:7331/api/health`; if the server is down it shows the
+`cadaver serve` command instead of pretending the dashboard is available.
 
 ## Safety & correctness approach
 

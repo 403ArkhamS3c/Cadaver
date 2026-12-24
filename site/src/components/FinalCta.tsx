@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Icon } from "./Icon";
 import { useReducedMotion } from "../hooks/useReducedMotion";
+import { DashboardCta } from "./DashboardCta";
 
 const PARTICLE_COUNT = 14;
 
@@ -66,14 +67,7 @@ export function FinalCta() {
           Explore Cadaver through a visual dashboard or run the analysis engine locally.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-md pt-sm" data-reveal>
-          <span
-            className="inline-flex items-center justify-center gap-sm px-xl py-md rounded-sm bg-primary text-on-primary font-label text-label-lg opacity-70 cursor-not-allowed"
-            aria-disabled="true"
-            title="The visual dashboard is under development."
-          >
-            <span>Explore Dashboard — Coming Soon</span>
-            <Icon name="arrowForward" width="16" height="16" />
-          </span>
+          <DashboardCta className="bg-primary text-on-primary hover:opacity-90" />
           <a
             href="https://github.com/403ArkhamS3c/Cadaver"
             target="_blank"

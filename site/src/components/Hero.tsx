@@ -10,6 +10,7 @@ const BADGES = [
   { label: "RUST ENGINE", className: "border-primary text-primary" },
   { label: "STATIC ANALYSIS", className: "border-cinema-cyan text-cinema-cyan" },
   { label: "PE32 / PE32+", className: "border-cinema-border text-cinema-muted" },
+  { label: "LOCAL WEB INTERFACE", className: "border-warning text-warning" },
 ] as const;
 
 export function Hero() {

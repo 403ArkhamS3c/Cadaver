@@ -1,5 +1,6 @@
 import { Icon } from "./Icon";
 import { TerminalPreview } from "./TerminalPreview";
+import { DashboardCta } from "./DashboardCta";
 
 function FeatureList({ items }: { items: readonly string[] }) {
   return (
@@ -113,14 +114,7 @@ export function UsageSection() {
             </div>
 
             <div className="pt-md border-t border-cinema-border">
-              <span
-                className="inline-flex items-center justify-center gap-sm w-full sm:w-auto px-xl py-md rounded-sm bg-cinema-elevated text-cinema-muted border border-cinema-border font-label text-label-lg cursor-not-allowed"
-                aria-disabled="true"
-                title="The visual dashboard is under development. Use the CLI for analysis today."
-              >
-                <span>Explore Dashboard — Coming Soon</span>
-                <Icon name="arrowForward" width="16" height="16" />
-              </span>
+              <DashboardCta className="w-full sm:w-auto bg-primary text-on-primary hover:opacity-90" />
             </div>
           </article>
 
