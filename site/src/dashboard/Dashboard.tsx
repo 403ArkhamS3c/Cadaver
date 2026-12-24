@@ -11,7 +11,7 @@ import { Dropzone } from "./Dropzone";
 import { StageTimeline } from "./StageTimeline";
 import { ResultsPanel } from "./ResultsPanel";
 import { HistoryPanel } from "./HistoryPanel";
-import { Icon } from "../components/Icon";
+import { Logo } from "../components/Logo";
 
 type Phase =
   | { kind: "idle" }
@@ -168,7 +168,7 @@ export function Dashboard() {
         <div className="max-w-[1280px] mx-auto px-xl py-md flex items-center justify-between gap-md">
           <div className="flex items-center gap-sm">
             <a href="/" aria-label="Cadaver home" className="text-primary">
-              <Icon name="developerBoard" width="22" height="22" />
+              <Logo size={22} />
             </a>
             <span className="font-display font-semibold text-cinema-text tracking-wide">
               CADAVER
