@@ -84,6 +84,28 @@ fn main() {
             path,
             iterations,
         } => commands::benchmark::run(&path, iterations),
+        Command::Serve {
+            port,
+            db,
+            web_root,
+        } => {
+            let opts = cadaver::serve::ServeOptions {
+                port,
+                db_path: db.unwrap_or_else(cadaver::serve::default_db_path),
+                web_root: web_root.unwrap_or_else(|| std::path::PathBuf::from("site/dist")),
+            };
+            let rt = match tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+            {
+                Ok(rt) => rt,
+                Err(e) => {
+                    eprintln!("error: cannot start runtime: {e}");
+                    std::process::exit(1);
+                }
+            };
+            rt.block_on(cadaver::serve::run(opts))
+        }
     };
 
     if let Err(err) = result {

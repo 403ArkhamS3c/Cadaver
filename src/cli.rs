@@ -97,6 +97,21 @@ pub enum Command {
         #[arg(short, long, default_value_t = 200)]
         iterations: u32,
     },
+
+    /// Serve the local web dashboard (binds 127.0.0.1 only)
+    Serve {
+        /// Port to listen on (loopback)
+        #[arg(long, default_value_t = 7331)]
+        port: u16,
+
+        /// Path to the history SQLite database
+        #[arg(long)]
+        db: Option<std::path::PathBuf>,
+
+        /// Directory containing the built site (site/dist)
+        #[arg(long)]
+        web_root: Option<std::path::PathBuf>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]

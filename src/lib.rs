@@ -12,6 +12,7 @@ pub mod fixtures;
 pub mod loader;
 pub mod pe;
 pub mod reporting;
+pub mod serve;
 
 /// SHA-256 of a byte slice, lowercase hex.
 pub fn sha256_hex(buf: &[u8]) -> String {
